@@ -19,7 +19,7 @@ public class ForgotPasswordValidator : AbstractValidator<ForgotPasswordCommand>
 
 public record ForgotPasswordResponse(string Message);
 
-public class ForgotPasswordHandler(DuitDbContext db, IEmailService emailService)
+public class ForgotPasswordHandler(DuitDbContext db, IEmailService emailService, IConfiguration config)
     : IRequestHandler<ForgotPasswordCommand, ForgotPasswordResponse>
 {
     public async Task<ForgotPasswordResponse> Handle(ForgotPasswordCommand request, CancellationToken ct)
@@ -48,7 +48,12 @@ public class ForgotPasswordHandler(DuitDbContext db, IEmailService emailService)
             db.PasswordResetTokens.Add(token);
             await db.SaveChangesAsync(ct);
 
-            var resetUrl = $"http://localhost:5000/reset-password?token={token.Token}";
+            var frontendUrl = config["AllowedOrigins:Frontend"];
+
+            if (string.IsNullOrWhiteSpace(frontendUrl))
+                frontendUrl = "http://localhost:5076";
+
+            var resetUrl = $"{frontendUrl.TrimEnd('/')}/reset-password?token={token.Token}";
 
             var emailBody = $"""
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
