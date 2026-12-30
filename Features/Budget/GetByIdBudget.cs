@@ -1,4 +1,5 @@
 using DuitTracker.Api.Shared.Infrastructure.Persistence;
+using DuitTracker.Api.Shared.Services;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,13 +16,13 @@ public record GetByIdBudgetResponse(
     int Month,
     int Year);
 
-public class GetByIdBudgetHandler(DuitDbContext db) : IRequestHandler<GetByIdBudgetQuery, GetByIdBudgetResponse>
+public class GetByIdBudgetHandler(DuitDbContext db, ICurrentUserService currentUser) : IRequestHandler<GetByIdBudgetQuery, GetByIdBudgetResponse>
 {
     public async Task<GetByIdBudgetResponse> Handle(GetByIdBudgetQuery request, CancellationToken ct)
     {
         var budget = await db.Budgets
             .Include(x => x.Category)
-            .FirstOrDefaultAsync(x => x.Id == request.Id, ct)
+            .FirstOrDefaultAsync(x => x.Id == request.Id && x.UserId == currentUser.UserId, ct)
             ?? throw new KeyNotFoundException($"Budget with ID {request.Id} not found.");
 
         return new GetByIdBudgetResponse(
