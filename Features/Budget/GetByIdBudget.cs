@@ -14,7 +14,10 @@ public record GetByIdBudgetResponse(
     string CategoryType,
     decimal Amount,
     int Month,
-    int Year);
+    int Year,
+    decimal TotalSpent,
+    decimal Remaining,
+    decimal PercentageUsed);
 
 public class GetByIdBudgetHandler(DuitDbContext db, ICurrentUserService currentUser) : IRequestHandler<GetByIdBudgetQuery, GetByIdBudgetResponse>
 {
@@ -25,6 +28,13 @@ public class GetByIdBudgetHandler(DuitDbContext db, ICurrentUserService currentU
             .FirstOrDefaultAsync(x => x.Id == request.Id && x.UserId == currentUser.UserId, ct)
             ?? throw new KeyNotFoundException($"Budget with ID {request.Id} not found.");
 
+        var totalSpent = await db.Transactions
+            .Where(x => x.UserId == budget.UserId
+                && x.CategoryId == budget.CategoryId
+                && x.TransactionDate.Month == budget.Month
+                && x.TransactionDate.Year == budget.Year)
+            .SumAsync(x => x.Amount, ct);
+
         return new GetByIdBudgetResponse(
             budget.Id,
             budget.CategoryId,
@@ -32,6 +42,9 @@ public class GetByIdBudgetHandler(DuitDbContext db, ICurrentUserService currentU
             budget.Category.Type,
             budget.Amount,
             budget.Month,
-            budget.Year);
+            budget.Year,
+            totalSpent,
+            budget.Amount - totalSpent,
+            Math.Round(totalSpent / budget.Amount * 100, 2));
     }
 }
