@@ -179,6 +179,9 @@ cp appsettings.example.json appsettings.json
     "SenderEmail": "your-gmail@gmail.com",
     "SenderName": "DuitTracker",
     "Password": "your-gmail-app-password"
+  },
+  "AllowedOrigins": {
+    "Frontend": "http://localhost:5076"
   }
 }
 ```
