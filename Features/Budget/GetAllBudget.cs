@@ -14,23 +14,47 @@ public record GetAllBudgetResponse(
     string CategoryType,
     decimal Amount,
     int Month,
-    int Year);
+    int Year,
+    decimal TotalSpent,
+    decimal Remaining,
+    decimal PercentageUsed);
 
 public class GetAllBudgetHandler(DuitDbContext db, ICurrentUserService currentUser) : IRequestHandler<GetAllBudgetQuery, List<GetAllBudgetResponse>>
 {
     public async Task<List<GetAllBudgetResponse>> Handle(GetAllBudgetQuery request, CancellationToken ct)
     {
-        return await db.Budgets
+        var budgets = await db.Budgets
             .Where(x => x.UserId == currentUser.UserId)
-            .Include(x => x.Category)
+            .Select(x => new
+            {
+                x.Id,
+                x.CategoryId,
+                CategoryName = x.Category.Name,
+                CategoryType = x.Category.Type,
+                x.Amount,
+                x.Month,
+                x.Year,
+                TotalSpent = db.Transactions
+                    .Where(t => t.UserId == x.UserId
+                        && t.CategoryId == x.CategoryId
+                        && t.TransactionDate.Month == x.Month
+                        && t.TransactionDate.Year == x.Year)
+                    .Sum(t => t.Amount)
+            })
+            .ToListAsync(ct);
+
+        return budgets
             .Select(x => new GetAllBudgetResponse(
                 x.Id,
                 x.CategoryId,
-                x.Category.Name,
-                x.Category.Type,
+                x.CategoryName,
+                x.CategoryType,
                 x.Amount,
                 x.Month,
-                x.Year))
-            .ToListAsync(ct);
+                x.Year,
+                x.TotalSpent,
+                x.Amount - x.TotalSpent,
+                Math.Round(x.TotalSpent / x.Amount * 100, 2)))
+            .ToList();
     }
 }

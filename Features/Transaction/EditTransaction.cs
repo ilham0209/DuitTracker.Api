@@ -1,4 +1,5 @@
 using DuitTracker.Api.Shared.Infrastructure.Persistence;
+using DuitTracker.Api.Shared.Services;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -43,20 +44,20 @@ public record EditTransactionResponse(
     string ReferenceNo,
     string AttachmentUrl);
 
-public class EditTransactionHandler(DuitDbContext db) : IRequestHandler<EditTransactionCommand, EditTransactionResponse>
+public class EditTransactionHandler(DuitDbContext db, ICurrentUserService currentUser) : IRequestHandler<EditTransactionCommand, EditTransactionResponse>
 {
     public async Task<EditTransactionResponse> Handle(EditTransactionCommand request, CancellationToken ct)
     {
         var transaction = await db.Transactions
-            .FirstOrDefaultAsync(x => x.Id == request.Id, ct)
+            .FirstOrDefaultAsync(x => x.Id == request.Id && x.UserId == currentUser.UserId, ct)
             ?? throw new KeyNotFoundException($"Transaction with ID {request.Id} not found.");
 
         var category = await db.Categories
-            .FirstOrDefaultAsync(x => x.Id == request.CategoryId, ct)
+            .FirstOrDefaultAsync(x => x.Id == request.CategoryId && x.UserId == currentUser.UserId, ct)
             ?? throw new KeyNotFoundException($"Category with ID {request.CategoryId} not found.");
 
         var paymentMethod = await db.PaymentMethods
-            .FirstOrDefaultAsync(x => x.Id == request.PaymentMethodId, ct)
+            .FirstOrDefaultAsync(x => x.Id == request.PaymentMethodId && x.UserId == currentUser.UserId, ct)
             ?? throw new KeyNotFoundException($"Payment method with ID {request.PaymentMethodId} not found.");
 
         transaction.CategoryId = request.CategoryId;

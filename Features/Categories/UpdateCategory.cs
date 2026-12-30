@@ -1,4 +1,5 @@
 using DuitTracker.Api.Shared.Infrastructure.Persistence;
+using DuitTracker.Api.Shared.Services;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -22,12 +23,12 @@ public class EditCategoryValidator : AbstractValidator<EditCategoryCommand>
 
 public record EditCategoryResponse(Guid Id, string Name, string Icon, string Color, string Type);
 
-public class EditCategoryHandler(DuitDbContext db) : IRequestHandler<EditCategoryCommand, EditCategoryResponse>
+public class EditCategoryHandler(DuitDbContext db, ICurrentUserService currentUser) : IRequestHandler<EditCategoryCommand, EditCategoryResponse>
 {
     public async Task<EditCategoryResponse> Handle(EditCategoryCommand request, CancellationToken ct)
     {
         var category = await db.Categories
-            .FirstOrDefaultAsync(x => x.Id == request.Id, ct)
+            .FirstOrDefaultAsync(x => x.Id == request.Id && x.UserId == currentUser.UserId, ct)
             ?? throw new KeyNotFoundException($"Category with ID {request.Id} not found.");
 
         category.Name = request.Name;
