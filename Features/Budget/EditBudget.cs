@@ -1,4 +1,5 @@
 using DuitTracker.Api.Shared.Infrastructure.Persistence;
+using DuitTracker.Api.Shared.Services;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -33,16 +34,16 @@ public record EditBudgetResponse(
     int Month,
     int Year);
 
-public class EditBudgetHandler(DuitDbContext db) : IRequestHandler<EditBudgetCommand, EditBudgetResponse>
+public class EditBudgetHandler(DuitDbContext db, ICurrentUserService currentUser) : IRequestHandler<EditBudgetCommand, EditBudgetResponse>
 {
     public async Task<EditBudgetResponse> Handle(EditBudgetCommand request, CancellationToken ct)
     {
         var budget = await db.Budgets
-            .FirstOrDefaultAsync(x => x.Id == request.Id, ct)
+            .FirstOrDefaultAsync(x => x.Id == request.Id && x.UserId == currentUser.UserId, ct)
             ?? throw new KeyNotFoundException($"Budget with ID {request.Id} not found.");
 
         var category = await db.Categories
-            .FirstOrDefaultAsync(x => x.Id == request.CategoryId, ct)
+            .FirstOrDefaultAsync(x => x.Id == request.CategoryId && x.UserId == currentUser.UserId, ct)
             ?? throw new KeyNotFoundException($"Category with ID {request.CategoryId} not found.");
 
         budget.CategoryId = request.CategoryId;
